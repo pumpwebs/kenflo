@@ -1,5 +1,7 @@
 import CSS from "./_css.js";
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fdate=(s,en)=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||""));if(!m)return esc(s);return en?`${+m[3]} ${MON[+m[2]-1]} ${m[1]}`:`${m[3]}/${m[2]}/${m[1]}`};
 const strip=h=>String(h||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
 const cut=(s,n)=>s.length>n?s.slice(0,s.lastIndexOf(" ",n-1))+"…":s;
 const cutm=(s,n)=>{if(s.length<=n)return s;const se=s.slice(0,n).search(/[.!?](?=[^.!?]*$)/);if(se>=70)return s.slice(0,se+1);const t=s.slice(0,s.lastIndexOf(" ",n-1)).replace(/[,;:\-–\s.]+$/,"");return t?t+".":s.slice(0,n)};
@@ -57,7 +59,7 @@ export async function render({request,env,params},sec){
  const fg=p=>groups.find(g=>g.slug==p.cat||g.title==p.cat),CT=t=>[...new Map(G(t).filter(r=>r.cat).map(r=>[r.cat,r])).values()];
  const im=r=>r.cover?`<img src="${esc(r.cover)}" alt="${esc(pk(r,"title"))}" loading="lazy">`:esc(pk(r,"title"));
  const card=r=>`<a class="card" href="${U(r)}"><div class="im">${im(r)}</div><h3>${esc(pk(r,"title"))}</h3><p>${esc(cut(strip(pk(r,"excerpt")),110))}</p></a>`;
- const nw=r=>`<a class="nw card" href="${U(r)}"><div class="im">${r.cover?`<img src="${esc(r.cover)}" alt="${esc(pk(r,"title"))}" loading="lazy">`:""}</div><div class="b"><small>${esc(r.created)}</small><h3>${esc(pk(r,"title"))}</h3><p style="font-size:14px">${esc(cut(strip(pk(r,"excerpt")),150))}</p></div><div class="m">${x.more}</div></a>`;
+ const nw=r=>`<a class="nw card" href="${U(r)}"><div class="im">${r.cover?`<img src="${esc(r.cover)}" alt="${esc(pk(r,"title"))}" loading="lazy">`:""}</div><div class="b"><small>${fdate(r.created,en)}</small><h3>${esc(pk(r,"title"))}</h3><p style="font-size:14px">${esc(cut(strip(pk(r,"excerpt")),150))}</p></div><div class="m">${x.more}</div></a>`;
  const abs=u=>!u?"":u.startsWith("http")?u:O+u;
  const lk=(href,t)=>`<a href="${href}">${esc(t)}</a>`;
  const org={"@type":"Organization",name:br,url:O+"/",...(S.logo_img?{logo:abs(S.logo_img)}:{}),...(S.email?{email:S.email}:{}),...(S.phone?{telephone:S.phone}:{})};
@@ -91,7 +93,8 @@ ${topBar}<div class="hdr"><div class="wrap"><a class="logo" href="${Q("/")}">${l
    const cT=(v,fb)=>v&&v.split(",").length<=4?v:fb,cD=(v,fb)=>v&&v.split(",").length<=5?v:fb;
    const h1t=cT(pk(S,"seo_title"),H.h1d),subt=cD(pk(S,"seo_desc"),pk(S,"products_intro")||H.descd);
    const bnr=[S.hero_img,S.hero_img2,S.hero_img3].filter(Boolean);
-   const slider=bnr.length?`<section style="position:relative;overflow:hidden"><div id="sltr" style="display:flex;transition:transform .6s ease">${bnr.map((u,i)=>`<img src="${esc(u)}" style="width:100%;flex:none;display:block" width="1920" height="700" alt="${esc(br+" – "+H.h1d.split(" – ")[1]+" ("+(i+1)+")")}"${i?' loading="lazy"':' fetchpriority="high"'}>`).join("")}</div></section>${bnr.length>1?`<script>(function(){var i=0,n=${bnr.length},e=document.getElementById("sltr");setInterval(function(){i=(i+1)%n;e.style.transform="translateX(-"+i*100+"%)"},4000)})()</script>`:""}`:"";
+   const BALT=en?[`${br} product range: centrifugal pumps, liquid ring vacuum pumps and compressors`,`${br} double-suction centrifugal pump and vacuum pump package`,`${br} industrial pumps and vacuum systems for Vietnam`]:[`Dải sản phẩm ${br}: bơm ly tâm, bơm chân không vòng chất lỏng, máy nén`,`Bơm ly tâm hai cửa hút và tổ hợp bơm chân không ${br}`,`Thiết bị bơm công nghiệp và hệ chân không ${br} tại Việt Nam`];
+   const slider=bnr.length?`<section style="position:relative;overflow:hidden"><div id="sltr" style="display:flex;transition:transform .6s ease">${bnr.map((u,i)=>`<img src="${esc(u)}" style="width:100%;flex:none;display:block" width="1920" height="700" alt="${esc(BALT[i]||BALT[0])}"${i?' loading="lazy"':' fetchpriority="high"'}>`).join("")}</div></section>${bnr.length>1?`<script>(function(){var i=0,n=${bnr.length},e=document.getElementById("sltr");setInterval(function(){i=(i+1)%n;e.style.transform="translateX(-"+i*100+"%)"},4000)})()</script>`:""}`:"";
    const feat=groups.flatMap(g=>G("product").filter(p=>p.cat==g.slug||p.cat==g.title).slice(0,2)).slice(0,6);
    const body=`<script>(function(){var m={"#products":"/san-pham","#news":"/tin-tuc","#application":"/ung-dung","#about":"/gioi-thieu","#contact":"/lien-he"},h=location.hash.split("/")[0];if(m[h])location.replace(m[h]+location.search)})()</script>${slider}<div class="wrap" style="text-align:center;padding:30px 15px 0"><h1 style="font-size:28px;color:#0a2540;line-height:1.35">${esc(h1t)}</h1><p style="max-width:860px;margin:10px auto 0;font-size:16px">${esc(subt)}</p></div>
    <section class="sec"><div class="wrap"><h2><em>${H.ourP[0]}</em>${H.ourP[1]}</h2><div class="bar"></div><div class="tabs">${groups.map(g=>`<a href="${Q("/san-pham/"+g.slug)}"><button><span>${esc(pk(g,"title"))}</span></button></a>`).join("")}</div><div class="grid">${feat.map(card).join("")||x.none}</div><p style="text-align:center;margin-top:24px"><a class="btn" href="${Q("/san-pham")}">${x.viewP}</a></p></div></section>
@@ -107,13 +110,14 @@ ${topBar}<div class="hdr"><div class="wrap"><a class="logo" href="${Q("/")}">${l
  /* ---- trang Giới thiệu ---- */
  if(sec=="gioi-thieu"){
   const ab=(await db.prepare("SELECT * FROM posts WHERE type='about' AND published=1 ORDER BY sort ASC,id ASC").all()).results;
-  const body=ban(secN,crumb([esc(secN)]),1)+(ab.length?ab.map(o=>{
+  const h1a=en?`${secN} ${br} – Industrial Pump Brand`:`${secN} ${br} – Thương hiệu bơm công nghiệp`;
+   const body=ban(h1a,crumb([esc(secN)]),1)+(ab.length?ab.map(o=>{
    let hb=prepBody(pk(o,"body"),pk(o,"title")||br,Q);
    if(!/<h2\b/i.test(hb))hb=hb.replace(/<(\/?)h3\b/gi,"<$1h2");
    return `<section class="sec"><div class="wrap ${o.cover?"two":""}">${o.cover?`<img src="${esc(o.cover)}" style="width:100%" alt="${esc(pk(o,"title"))}" loading="lazy">`:""}<div class="c"><h2 style="margin-bottom:14px">${esc(pk(o,"title"))}</h2>${hb}</div></div></section>`;
   }).join(""):`<section class="sec"><div class="wrap"><p>${x.none}</p></div></section>`)+`<section class="sec" style="padding-top:0"><div class="wrap" style="text-align:center"><a class="btn" href="${Q("/san-pham")}" style="margin:6px">${x.viewP}</a><a class="btn" href="${Q("/lien-he")}" style="margin:6px">${x.ctab}</a></div></section>`;
   const desc=cutm(ab[0]?strip(pk(ab[0],"body")):LD["gioi-thieu"][en?"en":"vi"],155);
-  return html(shell({title:`${secN} ${br} | ${br}`,desc,path:secPath,body,sec,crumbs:[[secN,Q(secPath)]],ld:[{"@context":"https://schema.org","@type":"AboutPage",name:secN,url:O+secPath,description:desc,mainEntity:org}]}));
+  return html(shell({title:en?`About ${br} – Industrial Pump Brand | ${br} Vietnam`:`Giới thiệu ${br} – Thương hiệu bơm công nghiệp | ${br} Việt Nam`,desc,path:secPath,body,sec,crumbs:[[secN,Q(secPath)]],ld:[{"@context":"https://schema.org","@type":"AboutPage",name:secN,url:O+secPath,description:desc,mainEntity:org}]}));
  }
  /* ---- trang Liên hệ ---- */
  if(sec=="lien-he"){
@@ -132,7 +136,7 @@ ${topBar}<div class="hdr"><div class="wrap"><a class="logo" href="${Q("/")}">${l
   <section class="cta2"><div class="wrap"><h2>${esc(T2("ct_cta_t"))}</h2><p>${esc(T2("ct_cta_d"))}</p>${ph?`<a class="btn" href="tel:${esc(String(ph).replace(/[^+\d]/g,""))}">📞 ${esc(ph)}</a>`:""}${em?`<a class="btn" href="mailto:${esc(em)}">✉️ ${esc(em)}</a>`:""}</div></section>`;
   const ld=[{"@context":"https://schema.org","@type":"ContactPage",name:secN,url:O+secPath,description:LD["lien-he"][en?"en":"vi"],mainEntity:org}];
   if(faq.length)ld.push({"@context":"https://schema.org","@type":"FAQPage",mainEntity:faq.map(q=>({"@type":"Question",name:pk(q,"q"),acceptedAnswer:{"@type":"Answer",text:pk(q,"a")}}))});
-  return html(shell({title:`${secN} ${br} | ${br}`,desc:LD["lien-he"][en?"en":"vi"],path:secPath,body,sec,crumbs:[[secN,Q(secPath)]],ld}));
+  return html(shell({title:en?`Contact ${br} Vietnam – Technical Advice & Quotation`:`Liên hệ ${br} Việt Nam – Tư vấn kỹ thuật và báo giá bơm`,desc:LD["lien-he"][en?"en":"vi"],path:secPath,body,sec,crumbs:[[secN,Q(secPath)]],ld}));
  }
  /* ---- trang danh sách ---- */
  if(!slug){
@@ -144,7 +148,7 @@ ${topBar}<div class="hdr"><div class="wrap"><a class="logo" href="${Q("/")}">${l
   }else{
    const t=SEC[sec].t,cats=CT(t),list=G(t).filter(r=>!muc||r.cat==muc);
    const mucObj=muc?cats.find(c=>c.cat==muc):null,mucN=mucObj?pk(mucObj,"cat"):muc;
-   title=`${secN} ${br}${mucN?" – "+mucN:""} | ${br}`;
+   title=(sec=="ung-dung"?(en?`${br} Pump & Compressor Applications`:`Ứng dụng bơm chân không, bơm ly tâm, máy nén ${br}`):(en?`${br} News & Pump Technical Knowledge`:`Tin tức và kiến thức kỹ thuật bơm công nghiệp ${br}`))+(mucN?" – "+mucN:"")+" | "+br;
    if(mucN)desc=cutm(`${secN} ${mucN} – ${br}: ${list.slice(0,3).map(r=>pk(r,"title")).join(", ")}`,155);
    body=ban(secN,crumb([esc(secN)]),1)+`<section class="sec"><div class="wrap"><div class="tabs"><a href="${Q(secPath)}"><button class="${muc?"":"on"}"><span>${x.all}</span></button></a>${cats.map(c=>`<a href="${Q(secPath+"?muc="+encodeURIComponent(c.cat))}"><button class="${c.cat==muc?"on":""}"><span>${esc(pk(c,"cat"))}</span></button></a>`).join("")}</div><h2 style="text-align:left;font-size:22px;margin-bottom:20px">${esc(mucN||x.all)}</h2><div class="grid">${list.map(nw).join("")}</div></div></section>`;
   }
@@ -167,6 +171,6 @@ ${topBar}<div class="hdr"><div class="wrap"><a class="logo" href="${Q("/")}">${l
  const g=r.type=="product"?fg(r):null;
  const rel=(r.type=="product"?G("product").filter(p=>p.id!=r.id&&g&&(p.cat==g.slug||p.cat==g.title)):G(r.type).filter(p=>p.id!=r.id&&(!r.cat||p.cat==r.cat))).slice(0,r.type=="news"?6:8);
  const ldItem=r.type=="product"?{"@context":"https://schema.org","@type":"Product",name:title,description:desc,image:r.cover?[abs(r.cover)]:undefined,url:O+path,sku:r.slug,brand:{"@type":"Brand",name:br},category:g?pk(g,"title"):undefined}:{"@context":"https://schema.org","@type":"Article",headline:cut(title,110),description:desc,image:r.cover?[abs(r.cover)]:undefined,datePublished:r.created,dateModified:r.created,inLanguage:en?"en":"vi",author:org,publisher:org,mainEntityOfPage:O+path};
- const body=ban(secN,crumb([lk(Q(secPath),secN),...(g?[lk(Q("/san-pham/"+g.slug),pk(g,"title"))]:[]),esc(cut(title,50))]))+`<section class="sec"><div class="wrap art"><h1>${esc(title)}</h1><small>${esc(g?pk(g,"title"):pk(r,"cat"))} ${["news","application"].includes(r.type)?"· "+esc(r.created):""}</small>${r.cover?`<img src="${esc(r.cover)}" style="width:100%;margin:20px 0" alt="${esc(title)}">`:""}<div class="c">${body0}</div>${cta}</div></section>${rel.length?`<section class="sec rel"><div class="wrap"><h2><em>${r.type=="product"?x.relp:x.rel}</em></h2><div class="bar"></div><div class="grid">${rel.map(r.type=="product"?card:nw).join("")}</div></div></section>`:""}`;
+ const body=ban(secN,crumb([lk(Q(secPath),secN),...(g?[lk(Q("/san-pham/"+g.slug),pk(g,"title"))]:[]),esc(cut(title,50))]))+`<section class="sec"><div class="wrap art"><h1>${esc(title)}</h1><small>${esc(g?pk(g,"title"):pk(r,"cat"))} ${["news","application"].includes(r.type)?"· "+fdate(r.created,en):""}</small>${r.cover?`<img src="${esc(r.cover)}" style="width:100%;margin:20px 0" alt="${esc(title)}">`:""}<div class="c">${body0}</div>${cta}</div></section>${rel.length?`<section class="sec rel"><div class="wrap"><h2><em>${r.type=="product"?x.relp:x.rel}</em></h2><div class="bar"></div><div class="grid">${rel.map(r.type=="product"?card:nw).join("")}</div></div></section>`:""}`;
  return html(shell({title:`${title} | ${br}`,desc:desc||title,path,body,sec,og:r.type=="product"?"website":"article",img:r.cover,crumbs:[[secN,Q(secPath)],[title,Q(path)]],ld:[ldItem]}));
 }
