@@ -8,10 +8,21 @@ async function tx(env,t,f,o){
  throw new Error("Không dịch được")}
 export async function onRequest({request,env,params}){
  const p=(params.path||[]).join("/"),m=request.method,db=env.DB,url=new URL(request.url);
- const auth=!!env.ADMIN_PASSWORD&&request.headers.get("x-admin")===env.ADMIN_PASSWORD;
+ const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("kenflo:"+s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+  const hv=request.headers.get("x-admin")||"";
+  let auth=false;
+  try{const pr=await db.prepare("SELECT v FROM settings WHERE k='pw'").first();
+   if(pr&&pr.v)auth=!!hv&&(await sha(hv))===pr.v;
+   else auth=!!env.ADMIN_PASSWORD&&hv===env.ADMIN_PASSWORD}catch(e){auth=!!env.ADMIN_PASSWORD&&hv===env.ADMIN_PASSWORD}
  const need=()=>J({error:"Chưa đăng nhập"},401);
  try{
-  if(p==="login")return auth?J({ok:1}):J({error:"Sai mật khẩu"},401);
+  if(p==="password"&&m==="POST"){
+    if(!auth)return need();
+    const b=await request.json(),np=String(b.new||"");
+    if(np.length<10)return J({error:"Mật khẩu mới phải có ít nhất 10 ký tự"},400);
+    await db.prepare("INSERT INTO settings(k,v) VALUES('pw',?1) ON CONFLICT(k) DO UPDATE SET v=?1").bind(await sha(np)).run();
+    return J({ok:1})}
+   if(p==="login")return auth?J({ok:1}):J({error:"Sai mật khẩu"},401);
   if(p==="settings"){
    if(m==="GET"){const r=await db.prepare("SELECT v FROM settings WHERE k='main'").first();return J(r?JSON.parse(r.v):{})}
    if(!auth)return need();
@@ -21,17 +32,6 @@ export async function onRequest({request,env,params}){
    const r=await db.prepare("SELECT data FROM images WHERE id=?1").bind(p.split("/")[1]).first();if(!r)return new Response("",{status:404});
    const [h,b]=r.data.split(",");
    return new Response(Uint8Array.from(atob(b),c=>c.charCodeAt(0)),{headers:{"content-type":h.slice(5,h.indexOf(";")),"cache-control":"public,max-age=31536000"}})}
-  if(p==="backup"){if(!auth)return need();
-   if(url.searchParams.get("img")){const {results}=await db.prepare("SELECT id,data FROM images WHERE id>?1 ORDER BY id LIMIT 6").bind(parseInt(url.searchParams.get("after"))||0).all();return J(results)}
-   const po=await db.prepare("SELECT * FROM posts ORDER BY id").all(),st=await db.prepare("SELECT k,v FROM settings").all(),ms=await db.prepare("SELECT * FROM messages ORDER BY id").all();
-   return J({posts:po.results,settings:st.results,messages:ms.results})}
-  if(p==="restore"&&m==="POST"){if(!auth)return need();
-   const b=await request.json(),T={posts:["id","slug","type","title","title_en","excerpt","excerpt_en","body","body_en","cover","cat","cat_en","published","created","sort"],images:["id","data"],settings:["k","v"],messages:["id","name","phone","email","country","msg","created"]},cols=T[b.table];
-   if(!cols)return J({error:"Bảng không hợp lệ"},400);
-   if(b.clear)await db.prepare("DELETE FROM "+b.table).run();
-   const st=db.prepare((b.mode==="replace"?"INSERT OR REPLACE":"INSERT OR IGNORE")+" INTO "+b.table+"("+cols.join(",")+") VALUES("+cols.map((_,i)=>"?"+(i+1)).join(",")+")"),rows=Array.isArray(b.rows)?b.rows:[];
-   if(rows.length)await db.batch(rows.map(r=>st.bind(...cols.map(c=>r[c]!==undefined&&r[c]!==null?r[c]:(c==="id"?null:"")))));
-   return J({ok:rows.length})}
   if(p==="translate"){if(!auth)return need();const b=await request.json();
    return J({texts:await Promise.all(b.texts.slice(0,20).map(t=>tx(env,t,b.from,b.to)))})}
   if(p==="contact"&&m==="POST"){const b=await request.json(),c=k=>String(b[k]||"").slice(0,2000);
